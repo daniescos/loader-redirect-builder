@@ -471,6 +471,12 @@ $("pasteUrl").addEventListener("input", e=>{
       extras.push({key:k, val:v});
     }
   });
+  // residencial: regra do time (22/10/2026) = query original (sem presets) embutida no path + 1º param repetido no fim
+  if(parsed.type === "residencial" && extras.length){
+    $("path").value = parsed.path + "?" + extras.map(({key,val}) => `${key}=${encodeURIComponent(val)}`).join("&");
+    extras = [extras[0]];
+    hint.textContent += ` Query original embutida no path (${extras[0].key} repetido no fim) — formato validado pro residencial.`;
+  }
   if(extras.length===0) extras.push({key:"",val:""});
 
   renderPresetRows();

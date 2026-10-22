@@ -46,6 +46,14 @@ Pra redirecionamento logado pro site residencial funcionar, é **obrigatório** 
 
 Na ferramenta (`index.html`), sempre que `type=residencial` e `external=false`, `origin=minhanetapp` é injetado (fixo, não editável) e `tokenPing=true` + `contractSession=false` são forçados (toggles da seção 2 travados). **Divergência consciente do guia:** o PDF manda `contractSession=true`, mas o time confirmou (09/10/2026) que com `tokenPing=true` o `contractSession` deve ser `false` — vale o do time até o guia ser corrigido. Não precisa (e não deve) mexer manualmente. Ao trocar de `type` ou ligar `external`, os toggles voltam pro padrão (`false`).
 
+**Link residencial com query string (regra do time, validada 22/10/2026):** os parâmetros da query original (exceto presets `affiliateId`/`utm_*`) vão **embutidos no `path`**, na ordem original, e o 1º deles é repetido no fim do link. Mandar tudo como parâmetro extra (formato do guia) dá erro. Exemplo — link original `.../mude-seu-plano/checkout-exclusivo?CA=1&internetId=1347&affiliateId=8EDTTGrdV`:
+
+```
+minhaclaro://LoaderScreenGenericRedirect?type=residencial&path=mude-seu-plano/checkout-exclusivo?CA=1&internetId=1347&tokenPing=true&contractSession=false&origin=minhanetapp&affiliateId=8EDTTGrdV&CA=1
+```
+
+O campo "colar link de campanha" já monta nesse formato automaticamente.
+
 ## Valores válidos de `type`
 
 | `type` | URL base | Precisa login? |
