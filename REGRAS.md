@@ -62,7 +62,7 @@ O campo "colar link de campanha" já monta nesse formato automaticamente.
 | `flex` | `https://flex.claro.com.br/` | Sim — Token AA/Flex |
 | `minha_claro` | `https://minhaclaro.claro.com.br/` | Sim — token de autenticação |
 | `claro_tv_mais` | `https://www.clarotvmais.com.br/` | Sim — Token Ping |
-| `claro_store` | URL de marketplace gerada dinamicamente (já vem com `?origin=MINHA_CLARO_MOVEL`) | Sim (login por MSISDN) |
+| `claro_store` | URL de marketplace gerada dinamicamente (já vem com `?origin=MINHA_CLARO_MOVEL`). Ao colar link, detectado pelo domínio `promoclarostore.com.br` (e subdomínios, ex: `promo.`) | Sim (login por MSISDN) |
 | `planos_celular` | `https://planoscelular.claro.com.br/` | Não |
 | `claro_site` | `https://claro.com.br/` | Não — mas hoje só usado pro fluxo de campanha externa (ver seção abaixo); deeplink real sempre sai com `type=claro_store` |
 
@@ -107,7 +107,8 @@ Guia à parte (`MA-Redirecionamento Logado via Campanhas Externas-030826-142938.
 - `campaign` — **obrigatório** nesse fluxo. Código da campanha, gerado/validado pela equipe responsável (não é algo que o time de negócio define sozinho). Mecanicamente é um parâmetro extra normal (repassado direto, sem transformação), só que aqui é obrigatório em vez de opcional. Na UI (`index.html`), tem campo dedicado na seção 1, com validação: erro se `type=claro_store` e `campaign` vazio.
 - Como é redirecionamento **logado**: o link só funciona se o usuário já estiver autenticado no app no momento em que abre o link. Sem login, cai na tela de erro genérica — mesmo com a URL correta.
 - Regra de `path` (sem `/` inicial) se aplica igual ao resto do guia.
-- `claro_site` (detectado automaticamente ao colar link `claro.com.br/...` no campo "colar link de campanha") é tratado como o mesmo fluxo: na montagem, `type` sai forçado pra `claro_store`, `external=false` fixo, e `path`/`tokenAA`/`tokenPing`/`contractSession`/parâmetros extras são ignorados — só `campaign` varia. Campo `campaign` obrigatório igual ao `claro_store`.
+- `claro_site` (detectado automaticamente ao colar link `claro.com.br/...` no campo "colar link de campanha") é tratado como o mesmo fluxo: na montagem, `type` sai forçado pra `claro_store`, `external=false` fixo, e `path`/`tokenAA`/`tokenPing`/`contractSession` são ignorados. `campaign` obrigatório igual ao `claro_store`. Presets (`affiliateId`, `utm_*`) e parâmetros extras **saem** no link (mesmo comportamento do `claro_store`, ver acima) — adicionado em 27/11/2026 pra preservar UTMs de campanha; validar em homologação, pois o guia de campanha externa só cita `campaign`.
+- `claro_store` colado via link `promoclarostore.com.br/...` (ex: `promo.promoclarostore.com.br/lp_marketing/?campaign=...&utm_*=...`): `type` é detectado sozinho, `campaign` vai pro campo dedicado, `utm_*` pros presets e o `path` (`lp_marketing/`) é descartado (ignorado nesse fluxo). Link gerado: `type=claro_store&external=false&campaign=...&utm_source=...&...`.
 
 Checklist de teste pra link novo: gerar o link com o `campaign` correto → enviar pro próprio dispositivo (app precisa estar instalado e logado) → abrir → confirmar que abre o app e redireciona pra Claro Store na campanha certa.
 

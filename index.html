@@ -340,7 +340,7 @@ const TYPES = {
   flex:          { base: "https://flex.claro.com.br/",                  login: "Token AA/Flex", inject: "token", fixedParams: null },
   minha_claro:   { base: "https://minhaclaro.claro.com.br/",             login: "Token de autenticação", inject: null, fixedParams: null },
   claro_tv_mais: { base: "https://www.clarotvmais.com.br/",              login: "Token Ping", inject: "accessTokenId", fixedParams: null },
-  claro_store:   { base: null,                                          login: "Usuário autenticado (login por MSISDN)", inject: null, fixedParams: null },
+  claro_store:   { base: null,                                          login: "Usuário autenticado (login por MSISDN)", inject: null, fixedParams: null, hosts: ["promoclarostore.com.br"] },
   planos_celular:{ base: "https://planoscelular.claro.com.br/",         login: null, inject: null, fixedParams: null },
   claro_site:    { base: "https://claro.com.br/",                       login: null, inject: null, fixedParams: null },
 };
@@ -430,6 +430,7 @@ function parsePastedUrl(raw){
   try { u = new URL(raw.trim()); } catch(e){ return null; }
   const host = normalizeHost(u.hostname);
   const matchedType = Object.keys(TYPES).find(t => {
+    if(TYPES[t].hosts && TYPES[t].hosts.some(h => host === h || host.endsWith("." + h))) return true;
     if(!TYPES[t].base) return false;
     return host === normalizeHost(new URL(TYPES[t].base).hostname);
   });
@@ -451,12 +452,13 @@ $("pasteUrl").addEventListener("input", e=>{
     return;
   }
   if(!parsed.type){
-    hint.textContent = "Domínio não reconhecido automaticamente (ex: claro_store não tem URL base fixa) — selecione o type manualmente abaixo. path e parâmetros extras foram preenchidos.";
+    hint.textContent = "Domínio não reconhecido automaticamente — selecione o type manualmente abaixo. path e parâmetros extras foram preenchidos.";
   } else {
     typeSelect.value = parsed.type;
     hint.textContent = `Reconhecido: type=${parsed.type}. Confira o comportamento (seção 2) e campaign (se aplicável) antes de usar.`;
   }
-  $("path").value = parsed.path;
+  // claro_store/claro_site: path é ignorado (campo travado) — não deixa lixo visível tipo "lp_marketing/"
+  $("path").value = (parsed.type === "claro_store" || parsed.type === "claro_site") ? "" : parsed.path;
 
   $("campaign").value = "";
   PRESET_KEYS.forEach(k=>{ presets[k].enabled = false; presets[k].val = ""; });
@@ -583,7 +585,7 @@ function build(){
   }
 
   // build deep link query string (tokenPing/contractSession always explicit, tokenAA only when non-default)
-  // fluxo de campanha externa (claro_store/claro_site): só type+external=false+campaign, nada mais
+  // fluxo de campanha externa (claro_store/claro_site): type+external=false+campaign (+ presets/extras como utm_*); path e tokens ignorados
   const dlParams = [`type=${campaignOnlyFlow ? "claro_store" : type}`];
   if(campaignOnlyFlow){
     dlParams.push(`external=false`);
@@ -600,7 +602,7 @@ function build(){
     }
   }
   if(campaign) dlParams.push(`campaign=${encodeURIComponent(campaign)}`);
-  if(!campaignOnlyFlow) queryParts.forEach(q => dlParams.push(q));
+  queryParts.forEach(q => dlParams.push(q));
 
   const queryStr = dlParams.join("&");
   const deepLink = `minhaclaro://LoaderScreenGenericRedirect?${queryStr}`;
