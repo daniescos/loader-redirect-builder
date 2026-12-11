@@ -44,13 +44,17 @@ Pra redirecionamento logado pro site residencial funcionar, é **obrigatório** 
 &origin=minhanetapp&tokenPing=true&contractSession=true
 ```
 
-Na ferramenta (`index.html`), sempre que `type=residencial` e `external=false`, `origin=minhanetapp` é injetado (fixo, não editável) e `tokenPing=true` + `contractSession=false` são forçados (toggles da seção 2 travados). **Divergência consciente do guia:** o PDF manda `contractSession=true`, mas o time confirmou (09/10/2026) que com `tokenPing=true` o `contractSession` deve ser `false` — vale o do time até o guia ser corrigido. Não precisa (e não deve) mexer manualmente. Ao trocar de `type` ou ligar `external`, os toggles voltam pro padrão (`false`).
+Na ferramenta (`index.html`), sempre que `type=residencial` e `external=false`, `origin=minhanetapp` é injetado (fixo, não editável) e `tokenPing=true` + `contractSession=false` são forçados (toggles da seção 2 travados). **Divergência consciente do guia:** o PDF manda `contractSession=true`, mas o time confirmou (09/10/2026) que com `tokenPing=true` o `contractSession` deve ser `false` — confirmado de novo pelos devs do app em 11/12/2026. Não precisa (e não deve) mexer manualmente. Ao trocar de `type` ou ligar `external`, os toggles voltam pro padrão (`false`).
 
-**Link residencial com query string (regra do time, validada 22/10/2026; ajustada em 29/10/2026):** os parâmetros da query original (exceto presets `affiliateId`/`utm_*`) vão **embutidos no `path`**, na ordem original. Mandar tudo como parâmetro extra (formato do guia) dá erro. Repetir o 1º parâmetro no fim do link, como se fazia antes, **não é necessário** (testado em 29/10/2026 — o checkout abre normalmente sem a repetição). Exemplo — link original `.../mude-seu-plano/checkout-exclusivo?CA=1&internetId=1347&affiliateId=8EDTTGrdV`:
+**Link residencial com query string (instrução direta dos devs do app, 11/12/2026 — substitui a regra de 22/10 e 29/10/2026):** depois de `type=residencial` **nunca se usa `?`**, tudo é ligado por `&`. A query do link do site vai como parâmetros normais, e `tokenPing`/`contractSession` ficam **por último**. Receita: `type=residencial&path=<página sem barra inicial>` + `&<query do site>` + `&tokenPing=true&contractSession=false`.
+
+Ordem gerada pela ferramenta: `path` → extras (query do site, na ordem original) → `origin=minhanetapp` → presets (`affiliateId`/`utm_*`) → `tokenPing` → `contractSession`. Exemplo — link original `.../mudeseuplano/checkout-exclusivo?additionalId=695&origin=minhanetapp&affiliateId=ebtVS154B` (funcionou no app, logado):
 
 ```
-minhaclaro://LoaderScreenGenericRedirect?type=residencial&path=mude-seu-plano/checkout-exclusivo?CA=1&internetId=1347&tokenPing=true&contractSession=false&origin=minhanetapp&affiliateId=8EDTTGrdV
+minhaclaro://LoaderScreenGenericRedirect?type=residencial&path=mudeseuplano/checkout-exclusivo&additionalId=695&origin=minhanetapp&affiliateId=ebtVS154B&tokenPing=true&contractSession=false
 ```
+
+**Histórico:** a regra antiga embutia a query no `path` com `?` (`path=...checkout-exclusivo?CA=1&...`), porque o formato "tudo como parâmetro extra" dava erro em 22/10/2026. Com o `?` no `path`, o parâmetro embutido não chegava no site (caso `additionalId=695`, 11/12/2026). Hipótese, não confirmada: o erro de 22/10 vinha da ordem (tokens antes da query), não do formato. O guia dos devs resolve com `&` + tokens no fim, e o truque de repetir o 1º parâmetro no fim também não é necessário.
 
 O campo "colar link de campanha" já monta nesse formato automaticamente.
 

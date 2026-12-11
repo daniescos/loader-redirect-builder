@@ -473,12 +473,6 @@ $("pasteUrl").addEventListener("input", e=>{
       extras.push({key:k, val:v});
     }
   });
-  // residencial: regra do time = query original (sem presets) embutida no path; testado 29/10/2026: repetir o 1º param no fim é desnecessário
-  if(parsed.type === "residencial" && extras.length){
-    $("path").value = parsed.path + "?" + extras.map(({key,val}) => `${key}=${encodeURIComponent(val)}`).join("&");
-    extras = [];
-    hint.textContent += ` Query original embutida no path — formato validado pro residencial.`;
-  }
   if(extras.length===0) extras.push({key:"",val:""});
 
   renderPresetRows();
@@ -555,13 +549,14 @@ function build(){
   $("pathHint").className = "hint";
 
   // extras validation + query build
-  const queryParts = [];
+  const presetParts = [];
+  const extraParts = [];
   const usedKeys = new Set();
   let injectedWarn = false;
 
   PRESET_KEYS.forEach(k=>{
     const p = presets[k];
-    if(p.enabled && p.val.trim()!=="") queryParts.push(`${k}=${encodeURIComponent(p.val)}`);
+    if(p.enabled && p.val.trim()!=="") presetParts.push(`${k}=${encodeURIComponent(p.val)}`);
   });
 
   extras.forEach(({key, val})=>{
@@ -577,8 +572,9 @@ function build(){
     }
     if(usedKeys.has(key)) { /* repeated params allowed per doc, just pass through */ }
     usedKeys.add(key);
-    queryParts.push(`${key}=${encodeURIComponent(val ?? "")}`);
+    extraParts.push(`${key}=${encodeURIComponent(val ?? "")}`);
   });
+  const queryParts = [...presetParts, ...extraParts];
 
   if(injectedWarn){
     alerts.push({type:"warn", msg:`type="${type}" injeta automaticamente o parâmetro "${cfg.inject}" com o token do usuário — seu valor manual foi ignorado (o app sempre sobrescreve).`});
@@ -594,15 +590,24 @@ function build(){
     if(external) dlParams.push(`external=true`);
     if(!external){
       if(!tokenAA) dlParams.push(`tokenAA=false`);
-      dlParams.push(`tokenPing=${tokenPing}`);
-      dlParams.push(`contractSession=${contractSession}`);
-      if(cfg.fixedParams){
+      if(forceTokens){
+        // residencial: ordem do guia dos devs do app (22/10 → 11/12/2026): path, query do site (extras + origin + presets) e só no fim tokenPing/contractSession, tudo ligado por "&"
+        extraParts.forEach(q => dlParams.push(q));
         Object.entries(cfg.fixedParams).forEach(([k,v]) => dlParams.push(`${k}=${v}`));
+        presetParts.forEach(q => dlParams.push(q));
+        dlParams.push(`tokenPing=${tokenPing}`);
+        dlParams.push(`contractSession=${contractSession}`);
+      } else {
+        dlParams.push(`tokenPing=${tokenPing}`);
+        dlParams.push(`contractSession=${contractSession}`);
+        if(cfg.fixedParams){
+          Object.entries(cfg.fixedParams).forEach(([k,v]) => dlParams.push(`${k}=${v}`));
+        }
       }
     }
   }
   if(campaign) dlParams.push(`campaign=${encodeURIComponent(campaign)}`);
-  queryParts.forEach(q => dlParams.push(q));
+  if(!forceTokens) queryParts.forEach(q => dlParams.push(q));
 
   const queryStr = dlParams.join("&");
   const deepLink = `minhaclaro://LoaderScreenGenericRedirect?${queryStr}`;
